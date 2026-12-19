@@ -1,0 +1,47 @@
+# Legacy stack Compose file:
+# - legacy-broker: standalone ActiveMQ Classic 5.18.3 (optional; legacy tiers use embedded ActiveMQ by default)
+# - wli: compiles and verifies eflow-legacy-wli (SmokeTest, all 39 WF-01..WF-09 scenarios vs golden/, two-JVM restart demo)
+# - wls: compiles and verifies eflow-legacy-wls (all 6 WLS-* scenarios vs golden/)
+
+services:
+  legacy-broker:
+    image: apache/activemq-classic:5.18.3
+    ports:
+      - "61617:61616"   # shifted so it does not clash with the target stack's Artemis on 61616
+      - "8162:8161"
+
+  wli:
+    build:
+      context: ..
+      dockerfile: compose/Dockerfile.legacy
+    profiles: ["run"]
+    working_dir: /workspace/eflow-legacy-wli
+    volumes:
+      - ..:/workspace
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p lib
+        if ! ls lib/*.jar >/dev/null 2>&1; then
+          cp /opt/legacy-libs/*.jar lib/
+        fi
+        ant clean compile test verify-determinism restart-demo
+
+  wls:
+    build:
+      context: ..
+      dockerfile: compose/Dockerfile.legacy
+    profiles: ["run"]
+    working_dir: /workspace/eflow-legacy-wls
+    volumes:
+      - ..:/workspace
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        ant -Dlib.dir=/opt/legacy-libs clean compile
+        mkdir -p target/golden-run
+        java -cp "target/classes:/opt/legacy-libs/*" com.lumenpoc.wls.app.Wls8162 target/golden-run
+        diff -ru golden target/golden-run
+        echo "WLS golden diff: 0 differences."

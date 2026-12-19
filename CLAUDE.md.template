@@ -1,0 +1,24 @@
+# CLAUDE.md - migration working agreement (template)
+
+Copy this file to the root of your target repositories as CLAUDE.md and complete the TODO lines. Claude reads it at the start of every session.
+
+## Project
+- Legacy source (read-only): the eflow-legacy-package folders. Never edit legacy files; copy findings into migration-docs.
+- Target: eflow-web (WildFly), eflow-temporal-worker (Temporal Java SDK), ActiveMQ Artemis, PostgreSQL, Docker Compose.
+- Runtime decided: WildFly 26.1 on Amazon Corretto 8, Java 8 language level (assignment section 10.2).
+
+## Rules Claude must follow
+1. Plan before code: for every workflow write the plan in migration-docs first (nodes, state, events, side effects, timers). Wait for the human to approve it.
+2. Behaviour is the contract: the golden files in the legacy package are the reference. Do not change behaviour silently; list every deliberate change.
+3. Workflow code is deterministic: no clocks, randomness, direct I/O or database access inside workflow code.
+4. Business logic lives in handlers in eflow-web. Worker activities are thin callers. Signals do not go through handlers.
+5. No secrets in files: no passwords, keys or tokens in source, compose files or this document.
+6. Never invent facts about the legacy system: if the source does not show it, say so and ask.
+7. Small steps: one workflow or one concern per change, with its test.
+
+## Review checklist (the human applies it to every Claude output)
+- Does it match the approved plan? - Is every golden scenario covered by a test? - Any hidden behaviour change? - Determinism? - Secrets? - Error and duplicate handling explicit?
+
+## Claude ledger (graded)
+Keep migration-docs/claude-ledger.md. One line per Claude interaction that mattered: what was asked, what came back, accepted / changed / rejected, why.
+An empty ledger caps the Claude portion of the marks at half.

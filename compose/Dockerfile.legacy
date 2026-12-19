@@ -1,0 +1,16 @@
+FROM maven:3.9-eclipse-temurin-21
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ant diffutils \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pre-fetch all legacy third-party jars into /opt/legacy-libs using Maven so
+# container runs do not re-download dependencies and work even when /workspace is bind-mounted.
+WORKDIR /opt/fetch-libs
+COPY eflow-legacy-wli/fetch-libs/pom.xml ./pom.xml
+RUN mvn -q -f pom.xml dependency:copy-dependencies \
+        -DoutputDirectory=/opt/legacy-libs \
+        -DincludeScope=runtime \
+    && rm -rf /root/.m2
+
+WORKDIR /workspace
