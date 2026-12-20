@@ -1,0 +1,14 @@
+embed-server --server-config=standalone-eflow.xml --std-out=echo
+
+# Install PostgreSQL JDBC driver module and datasource
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=javax.api,javax.transaction.api
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-xa-datasource-class-name=org.postgresql.xa.PGXADataSource)
+/subsystem=datasources/data-source=EflowDS:add(jndi-name=java:/jdbc/EflowDS,driver-name=postgresql,connection-url=${env.EFLOW_DB_URL:jdbc:postgresql://postgres:5432/eflow},user-name=${env.EFLOW_DB_USER:eflow_user},password=${env.EFLOW_DB_PASSWORD:eflow_dev_pw},min-pool-size=2,max-pool-size=10)
+
+# Configure Artemis remote outbound connector & pooled-connection-factory in messaging-activemq (WildFly built-in Artemis RA)
+/socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=artemis-remote:add(host=${env.ARTEMIS_HOST:artemis},port=${env.ARTEMIS_PORT:61616})
+/subsystem=messaging-activemq/server=default/remote-connector=remote-artemis:add(socket-binding=artemis-remote)
+/subsystem=messaging-activemq/server=default/pooled-connection-factory=activemq-ra:remove
+/subsystem=messaging-activemq/server=default/pooled-connection-factory=artemis-ra:add(entries=["java:/JmsXA","java:jboss/DefaultJMSConnectionFactory"],connectors=["remote-artemis"],user=${env.ARTEMIS_USER:artemis},password=${env.ARTEMIS_PASSWORD:artemis_dev_pw})
+
+stop-embedded-server

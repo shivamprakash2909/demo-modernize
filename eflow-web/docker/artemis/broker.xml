@@ -1,0 +1,107 @@
+<?xml version='1.0'?>
+<configuration xmlns="urn:activemq"
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:schemaLocation="urn:activemq /schema/artemis-configuration.xsd">
+   <core xmlns="urn:activemq:core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="urn:activemq:core ">
+
+      <name>eflow-artemis</name>
+      <persistence-enabled>true</persistence-enabled>
+      <journal-type>NIO</journal-type>
+      <paging-directory>data/paging</paging-directory>
+      <bindings-directory>data/bindings</bindings-directory>
+      <journal-directory>data/journal</journal-directory>
+      <large-messages-directory>data/large-messages</large-messages-directory>
+      <security-enabled>true</security-enabled>
+
+      <acceptors>
+         <acceptor name="in-vm">vm://0</acceptor>
+         <acceptor name="artemis">tcp://0.0.0.0:61616?tcpSendBufferSize=1048576;tcpReceiveBufferSize=1048576;amqpMinLargeMessageSize=102400;protocols=CORE,AMQP,OPENWIRE;useEpoll=true;amqpCredits=1000;amqpLowCredits=300;amqpDuplicateDetection=true</acceptor>
+      </acceptors>
+
+      <security-settings>
+         <security-setting match="#">
+            <permission type="createNonDurableQueue" roles="amq"/>
+            <permission type="deleteNonDurableQueue" roles="amq"/>
+            <permission type="createDurableQueue" roles="amq"/>
+            <permission type="deleteDurableQueue" roles="amq"/>
+            <permission type="createAddress" roles="amq"/>
+            <permission type="deleteAddress" roles="amq"/>
+            <permission type="consume" roles="amq"/>
+            <permission type="browse" roles="amq"/>
+            <permission type="send" roles="amq"/>
+            <permission type="manage" roles="amq"/>
+         </security-setting>
+      </security-settings>
+
+      <address-settings>
+         <address-setting match="#">
+            <dead-letter-address>DLQ</dead-letter-address>
+            <expiry-address>ExpiryQueue</expiry-address>
+            <redelivery-delay>200</redelivery-delay>
+            <max-delivery-attempts>3</max-delivery-attempts>
+            <max-size-bytes>-1</max-size-bytes>
+            <message-counter-history-day-limit>10</message-counter-history-day-limit>
+            <address-full-policy>PAGE</address-full-policy>
+            <auto-create-queues>true</auto-create-queues>
+            <auto-create-addresses>true</auto-create-addresses>
+         </address-setting>
+      </address-settings>
+
+      <addresses>
+         <address name="DLQ">
+            <anycast><queue name="DLQ"/></anycast>
+         </address>
+         <address name="ExpiryQueue">
+            <anycast><queue name="ExpiryQueue"/></anycast>
+         </address>
+
+         <!-- Section 9 Contract Queues -->
+         <address name="jms.WebOrderQueue">
+            <anycast><queue name="jms.WebOrderQueue"/></anycast>
+         </address>
+         <address name="jms.OrderQueue">
+            <anycast><queue name="jms.OrderQueue"/></anycast>
+         </address>
+         <address name="jms.OrderCallbackQueue">
+            <anycast><queue name="jms.OrderCallbackQueue"/></anycast>
+         </address>
+         <address name="jms.NotificationQueue">
+            <anycast><queue name="jms.NotificationQueue"/></anycast>
+         </address>
+         <address name="jms.CreditResultQueue">
+            <anycast><queue name="jms.CreditResultQueue"/></anycast>
+         </address>
+         <address name="jms.NetworkRequestQueue">
+            <anycast><queue name="jms.NetworkRequestQueue"/></anycast>
+         </address>
+         <address name="jms.BillingRequestQueue">
+            <anycast><queue name="jms.BillingRequestQueue"/></anycast>
+         </address>
+         <address name="jms.CrmRequestQueue">
+            <anycast><queue name="jms.CrmRequestQueue"/></anycast>
+         </address>
+         <address name="jms.ProvisioningReplyQueue">
+            <anycast><queue name="jms.ProvisioningReplyQueue"/></anycast>
+         </address>
+         <address name="jms.ProvisioningCallbackQueue">
+            <anycast><queue name="jms.ProvisioningCallbackQueue"/></anycast>
+         </address>
+         <address name="jms.WorklistEventQueue">
+            <anycast><queue name="jms.WorklistEventQueue"/></anycast>
+         </address>
+         <address name="jms.CancelOrderQueue">
+            <anycast><queue name="jms.CancelOrderQueue"/></anycast>
+         </address>
+         <address name="jms.DeprovisionQueue">
+            <anycast><queue name="jms.DeprovisionQueue"/></anycast>
+         </address>
+         <address name="jms.AlertQueue">
+            <anycast><queue name="jms.AlertQueue"/></anycast>
+         </address>
+         <address name="jms.VoipTaskCompletedQueue">
+            <anycast><queue name="jms.VoipTaskCompletedQueue"/></anycast>
+         </address>
+      </addresses>
+   </core>
+</configuration>

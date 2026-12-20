@@ -1,2 +1,4 @@
 eflow-legacy-wli
 eflow-legacy-wls
+.env
+**/target/

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eFlow — New Order</title>
+    <link rel="stylesheet" href="/eflow/static/eflow.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">eFlow Order Operations (Simple Tier)</div>
+    <nav><a href="/eflow/orders/new">New Order</a></nav>
+</header>
+<main class="container">
+    <h1>Submit New Order</h1>
+    {{ERROR_BANNER}}
+    <form id="new-order-form" method="post" action="/eflow/orders" class="card">
+        <div class="grid">
+            <label>Order Number *
+                <input type="text" name="orderNumber" required maxlength="20" placeholder="ORD-1001">
+            </label>
+            <label>Customer Account *
+                <input type="text" name="customerAccount" required maxlength="20" value="CUST-1001">
+            </label>
+            <label>Service Type *
+                <select name="serviceType" required>
+                    <option value="FIBER_INTERNET">Fiber Internet</option>
+                    <option value="ETHERNET_WAN">Ethernet WAN</option>
+                    <option value="VOIP_TRUNK">VOIP Trunk</option>
+                </select>
+            </label>
+            <label>Order Amount (USD) *
+                <input type="number" name="orderAmount" required min="0.01" step="0.01" value="1200.00">
+            </label>
+        </div>
+
+        <h2>Service Address</h2>
+        <div class="grid">
+            <label>Street *
+                <input type="text" name="street" required value="1 Main St">
+            </label>
+            <label>City *
+                <input type="text" name="city" required value="Springfield">
+            </label>
+            <label>Postcode *
+                <input type="text" name="postcode" required value="12345">
+            </label>
+            <label>Scenario Switch (Training)
+                <select name="scenarioSwitch">
+                    <option value="HAPPY">HAPPY</option>
+                    <option value="REJECT">REJECT (Invalid Address)</option>
+                    <option value="DOWNSTREAM_FAIL">DOWNSTREAM_FAIL</option>
+                    <option value="TIMEOUT">TIMEOUT</option>
+                </select>
+            </label>
+        </div>
+
+        <h2>Line Items</h2>
+        <div id="line-items">
+            <div class="line-item-row">
+                <input type="text" name="sku" required placeholder="SKU" value="SKU-ROUTER-100">
+                <input type="number" name="quantity" required min="1" step="1" value="1">
+                <button type="button" class="btn-secondary remove-item">Remove</button>
+            </div>
+        </div>
+        <div class="actions">
+            <button type="button" id="add-item" class="btn-secondary">+ Add Line Item</button>
+            <button type="submit" class="btn-primary">Submit Order</button>
+        </div>
+    </form>
+</main>
+<script src="/eflow/static/eflow.js"></script>
+</body>
+</html>

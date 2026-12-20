@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eFlow — Order Status</title>
+    <link rel="stylesheet" href="/eflow/static/eflow.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">eFlow Order Operations (Simple Tier)</div>
+    <nav><a href="/eflow/orders/new">New Order</a></nav>
+</header>
+<main id="order-status-page" class="container" data-order-id="{{ORDER_ID}}">
+    <div class="header-row">
+        <h1>Order Status: <span id="order-title">{{ORDER_ID}}</span></h1>
+        <button type="button" id="refresh-status" class="btn-secondary">Refresh</button>
+    </div>
+
+    <div id="status-error" class="alert alert-error hidden"></div>
+
+    <section class="card">
+        <h2>Order Summary</h2>
+        <div id="order-summary">Loading...</div>
+    </section>
+
+    <section class="card">
+        <h2>Live Temporal Workflow State</h2>
+        <div id="temporal-state">Loading...</div>
+    </section>
+
+    <section class="card">
+        <h2>Address Validation</h2>
+        <div id="address-validation">Loading...</div>
+    </section>
+
+    <section class="card">
+        <h2>Order History</h2>
+        <table>
+            <thead><tr><th>From</th><th>To</th><th>Actor</th><th>Time</th></tr></thead>
+            <tbody id="history-body"></tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <h2>Notification Log</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Destination</th><th>Status</th><th>Error</th><th>Time</th></tr></thead>
+            <tbody id="notifications-body"></tbody>
+        </table>
+    </section>
+</main>
+<script src="/eflow/static/eflow.js"></script>
+</body>
+</html>

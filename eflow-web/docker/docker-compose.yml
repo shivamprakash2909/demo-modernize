@@ -1,0 +1,144 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_admin_dev_pw}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  artemis:
+    image: apache/activemq-artemis:2.31.2
+    environment:
+      ARTEMIS_USER: ${ARTEMIS_USER:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:?ARTEMIS_PASSWORD must be set in .env}
+    ports:
+      - "8161:8161"
+      - "61616:61616"
+    volumes:
+      - ./artemis/broker.xml:/var/lib/artemis-instance/etc-override/broker.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -u ${ARTEMIS_USER:-artemis}:${ARTEMIS_PASSWORD} http://localhost:8161/console/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  temporal:
+    image: temporalio/auto-setup:1.24.2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      SKIP_DB_CREATE: "true"
+      POSTGRES_USER: ${TEMPORAL_DB_USER:-temporal_user}
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?TEMPORAL_DB_PASSWORD must be set in .env}
+      POSTGRES_SEEDS: postgres
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CLI_ADDRESS: temporal:7233
+    ports:
+      - "7233:7233"
+    healthcheck:
+      test: ["CMD", "tctl", "--address", "temporal:7233", "cluster", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  temporal-ui:
+    image: temporalio/ui:2.26.2
+    depends_on:
+      temporal:
+        condition: service_healthy
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:3000,http://localhost:8080
+    ports:
+      - "8080:8080"
+
+  downstream-sim:
+    build:
+      context: ./downstream-sim
+      dockerfile: Dockerfile
+    ports:
+      - "8090:8090"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8090/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  eflow-web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+      downstream-sim:
+        condition: service_healthy
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      TASK_QUEUE_ADDRESS: address
+      TASK_QUEUE_NOTIFICATION: notification
+      EFLOW_DB_URL: jdbc:postgresql://postgres:5432/eflow
+      EFLOW_DB_USER: ${EFLOW_DB_USER:-eflow_user}
+      EFLOW_DB_PASSWORD: ${EFLOW_DB_PASSWORD:?EFLOW_DB_PASSWORD must be set in .env}
+      ARTEMIS_HOST: artemis
+      ARTEMIS_PORT: "61616"
+      ARTEMIS_URL: tcp://artemis:61616
+      ARTEMIS_USER: ${ARTEMIS_USER:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:?ARTEMIS_PASSWORD must be set in .env}
+      SOAP_ADDRESS_ENDPOINT: http://downstream-sim:8090/oms/services
+      SOAP_TIMEOUT_MS: "500"
+      SOAP_SERVICE_USER: ${SOAP_SERVICE_USER:-oms_ws_user}
+      SOAP_SERVICE_PASSWORD: ${SOAP_SERVICE_PASSWORD:?SOAP_SERVICE_PASSWORD must be set in .env}
+      EFLOW_CRYPTO_KEY: ${EFLOW_CRYPTO_KEY:?EFLOW_CRYPTO_KEY must be set in .env}
+    ports:
+      - "8081:8080"
+      - "9990:9990"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/eflow/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  eflow-worker:
+    build:
+      context: ../../eflow-temporal-worker
+      dockerfile: Dockerfile
+    depends_on:
+      temporal:
+        condition: service_healthy
+      eflow-web:
+        condition: service_healthy
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      EFLOW_WEB_BASE_URL: http://eflow-web:8080
+      TASK_QUEUE_ADDRESS: address
+      TASK_QUEUE_NOTIFICATION: notification
+    ports:
+      - "8082:8080"
+      - "9991:9990"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
